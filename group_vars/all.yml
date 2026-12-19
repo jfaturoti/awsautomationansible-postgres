@@ -1,0 +1,14 @@
+# Lab defaults. Override with -e or edit here. Never put the password in this file.
+aws_region: us-east-1
+db_identifier: awspgdb
+db_engine: postgres
+db_instance_class: db.t3.micro        # free-tier eligible instance class (depends on account)
+db_allocated_storage_gb: 20
+db_master_username: postgres
+db_name: postgres
+lab_sg_name: awspgdb-lab-sg
+# Required: the VPC that hosts the instance. Find it with:
+#   aws ec2 describe-vpcs --query "Vpcs[?IsDefault].VpcId" --output text
+vpc_id: ""
+# Set to true only if clients connect from outside the VPC.
+publicly_accessible: true

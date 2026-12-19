@@ -1,0 +1,68 @@
+---
+# Creates the RDS PostgreSQL lab instance and a security group limited to your current IP.
+# Usage:  ansible-playbook create.yml -e vpc_id=vpc-xxxxxxxx
+# The master password is prompted for and never written to disk.
+- name: Create PostgreSQL on RDS (lab)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_prompt:
+    - name: db_password
+      prompt: "Master password for {{ db_master_username }}"
+      private: true
+      confirm: true
+
+  pre_tasks:
+    - name: Require a VPC id
+      ansible.builtin.assert:
+        that:
+          - vpc_id | length > 0
+        fail_msg: "Set vpc_id (for example -e vpc_id=vpc-xxxxxxxx)."
+
+    - name: Look up this machine's public IP
+      ansible.builtin.set_fact:
+        my_cidr: "{{ lookup('ansible.builtin.url', 'https://checkip.amazonaws.com', split_lines=false) | trim }}/32"
+
+  tasks:
+    - name: Create security group allowing PostgreSQL from my IP only
+      amazon.aws.ec2_security_group:
+        name: "{{ lab_sg_name }}"
+        description: "PostgreSQL lab access from one IP"
+        vpc_id: "{{ vpc_id }}"
+        region: "{{ aws_region }}"
+        rules:
+          - proto: tcp
+            ports: 5432
+            cidr_ip: "{{ my_cidr }}"
+        tags:
+          purpose: postgres-on-rds-lab
+      register: lab_sg
+
+    - name: Create the RDS PostgreSQL instance
+      amazon.aws.rds_instance:
+        region: "{{ aws_region }}"
+        db_instance_identifier: "{{ db_identifier }}"
+        engine: "{{ db_engine }}"
+        db_instance_class: "{{ db_instance_class }}"
+        allocated_storage: "{{ db_allocated_storage_gb }}"
+        username: "{{ db_master_username }}"
+        password: "{{ db_password }}"
+        db_name: "{{ db_name }}"
+        publicly_accessible: "{{ publicly_accessible }}"
+        vpc_security_group_ids:
+          - "{{ lab_sg.group_id }}"
+        state: present
+        wait: true
+        wait_timeout: 1800
+        tags:
+          purpose: postgres-on-rds-lab
+      no_log: true
+      register: rds
+
+    - name: Show endpoint and next step
+      ansible.builtin.debug:
+        msg:
+          - "Endpoint: {{ rds.endpoint.address | default('unknown') }}"
+          - "Port: {{ rds.endpoint.port | default(5432) }}"
+          - "Put the endpoint in .env, then run scripts/check_connection.sh and scripts/connect.sh from the lab repo."

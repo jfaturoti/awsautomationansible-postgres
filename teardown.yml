@@ -1,0 +1,33 @@
+---
+# Deletes the lab instance and its security group. Refuses to run without an explicit confirmation.
+# Usage:  ansible-playbook teardown.yml -e confirm_delete=awspgdb
+- name: Tear down PostgreSQL on RDS (lab)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  pre_tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that:
+          - confirm_delete == db_identifier
+        fail_msg: "Set confirm_delete={{ db_identifier }} to delete the instance. Nothing was deleted."
+
+  tasks:
+    - name: Delete the RDS instance (no final snapshot)
+      amazon.aws.rds_instance:
+        region: "{{ aws_region }}"
+        db_instance_identifier: "{{ db_identifier }}"
+        state: absent
+        skip_final_snapshot: true
+        delete_automated_backups: true
+        wait: true
+        wait_timeout: 1800
+
+    - name: Delete the lab security group
+      amazon.aws.ec2_security_group:
+        name: "{{ lab_sg_name }}"
+        vpc_id: "{{ vpc_id }}"
+        region: "{{ aws_region }}"
+        state: absent
+      when: vpc_id | length > 0
