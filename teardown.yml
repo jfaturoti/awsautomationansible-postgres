@@ -20,9 +20,7 @@
         db_instance_identifier: "{{ db_identifier }}"
         state: absent
         skip_final_snapshot: true
-        delete_automated_backups: true
         wait: true
-        wait_timeout: 1800
 
     - name: Delete the lab security group
       amazon.aws.ec2_security_group:

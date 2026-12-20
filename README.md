@@ -40,7 +40,8 @@ The playbook refuses to run unless `confirm_delete` matches the identifier. It d
 - The free tier depends on your AWS account and its credit plan. The playbook sets a free-tier instance class, but AWS decides what is free.
 - Storage is set to 20 GB. Change `db_allocated_storage_gb` if you need more.
 - To connect from outside the VPC, `publicly_accessible` must be `true`. For production, keep it `false` and use a private network.
-- The playbook has not been run against AWS. Check the `amazon.aws` collection version you install, since module parameter names can change between releases.
+- The playbooks pass `ansible-playbook --syntax-check` and `ansible-lint` with `amazon.aws` 12.1. They have not yet been run against a live AWS account.
+- Automated backups are removed with the instance only if the account's RDS settings say so. Check **Automated backups** in the RDS console after teardown.
 
 ## Files
 

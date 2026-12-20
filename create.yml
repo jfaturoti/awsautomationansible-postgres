@@ -9,7 +9,7 @@
 
   vars_prompt:
     - name: db_password
-      prompt: "Master password for {{ db_master_username }}"
+      prompt: "Master password for the RDS master user"
       private: true
       confirm: true
 
@@ -50,11 +50,11 @@
         password: "{{ db_password }}"
         db_name: "{{ db_name }}"
         publicly_accessible: "{{ publicly_accessible }}"
+        storage_encrypted: true
         vpc_security_group_ids:
           - "{{ lab_sg.group_id }}"
         state: present
         wait: true
-        wait_timeout: 1800
         tags:
           purpose: postgres-on-rds-lab
       no_log: true
